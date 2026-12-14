@@ -1,0 +1,83 @@
+[
+ {
+  "name": "real-short",
+  "prompt_tokens": 10848,
+  "max_output_tokens": 2560,
+  "concurrency": 8,
+  "requests": 8,
+  "thinking": false,
+  "notes": "weight 0.068: short agent turn, 8-way."
+ },
+ {
+  "name": "real-turn",
+  "prompt_tokens": 31495,
+  "max_output_tokens": 4096,
+  "concurrency": 7,
+  "requests": 7,
+  "thinking": false,
+  "notes": "weight 0.207: median-ish agent turn at 31K."
+ },
+ {
+  "name": "real-deep",
+  "prompt_tokens": 83111,
+  "max_output_tokens": 4608,
+  "concurrency": 6,
+  "requests": 6,
+  "thinking": false,
+  "notes": "weight 0.348: the modal real request, 83K ctx, 6-way."
+ },
+ {
+  "name": "real-long",
+  "prompt_tokens": 162322,
+  "max_output_tokens": 3584,
+  "concurrency": 6,
+  "requests": 6,
+  "thinking": false,
+  "notes": "weight 0.185: 162K ctx, 6-way."
+ },
+ {
+  "name": "real-max",
+  "prompt_tokens": 248015,
+  "max_output_tokens": 1024,
+  "concurrency": 5,
+  "requests": 5,
+  "thinking": false,
+  "notes": "weight 0.178: near-limit 248K ctx, 5-way; KV-pool pressure."
+ },
+ {
+  "name": "p50-cold",
+  "prompt_tokens": 93537,
+  "max_output_tokens": 529,
+  "concurrency": 5,
+  "requests": 5,
+  "thinking": false,
+  "notes": "p50 shape (93K ctx, 529 out, C=5) with unique prompts: cold-prefix worst case."
+ },
+ {
+  "name": "p90-burst",
+  "prompt_tokens": 241331,
+  "max_output_tokens": 1250,
+  "concurrency": 8,
+  "requests": 8,
+  "thinking": false,
+  "notes": "p90 ctx at 8-way (12 x 241K exceeds the 2.34M-token KV pool); real outlier burst."
+ },
+ {
+  "name": "real-deep-think",
+  "prompt_tokens": 83111,
+  "max_output_tokens": 4608,
+  "concurrency": 6,
+  "requests": 6,
+  "thinking": "low",
+  "notes": "weight 0.348 shape with pi's real thinking level (low); exposes the thinking-budget draft block."
+ },
+ {
+  "name": "real-turn-think",
+  "prompt_tokens": 31495,
+  "max_output_tokens": 4096,
+  "concurrency": 7,
+  "requests": 7,
+  "thinking": "low",
+  "notes": "weight 0.207 shape with thinking low."
+ }
+]

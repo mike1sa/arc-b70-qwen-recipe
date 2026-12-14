@@ -1,0 +1,83 @@
+[
+  {
+    "name": "decode-short",
+    "prompt_tokens": 512,
+    "max_output_tokens": 256,
+    "concurrency": 1,
+    "requests": 1,
+    "thinking": false,
+    "notes": "Interactive single-stream decode, cache-warm prompt."
+  },
+  {
+    "name": "decode-agent",
+    "prompt_tokens": 16384,
+    "max_output_tokens": 512,
+    "concurrency": 1,
+    "requests": 1,
+    "thinking": false,
+    "notes": "Agent turn shape: 16K context, 512 output."
+  },
+  {
+    "name": "decode-long",
+    "prompt_tokens": 4096,
+    "max_output_tokens": 1024,
+    "concurrency": 1,
+    "requests": 1,
+    "thinking": false,
+    "notes": "Sustained decode; exposes bandwidth ceiling and MTP drift."
+  },
+  {
+    "name": "ttft-8k",
+    "prompt_tokens": 8192,
+    "max_output_tokens": 32,
+    "concurrency": 1,
+    "requests": 1,
+    "thinking": false,
+    "notes": "TTFT / prefill t/s at 8K."
+  },
+  {
+    "name": "ttft-32k",
+    "prompt_tokens": 32768,
+    "max_output_tokens": 32,
+    "concurrency": 1,
+    "requests": 1,
+    "thinking": false,
+    "notes": "TTFT / prefill t/s at 32K."
+  },
+  {
+    "name": "ttft-128k",
+    "prompt_tokens": 131072,
+    "max_output_tokens": 32,
+    "concurrency": 1,
+    "requests": 1,
+    "thinking": false,
+    "notes": "TTFT / prefill t/s at 128K."
+  },
+  {
+    "name": "ttft-200k",
+    "prompt_tokens": 204800,
+    "max_output_tokens": 32,
+    "concurrency": 1,
+    "requests": 1,
+    "thinking": false,
+    "notes": "TTFT / prefill t/s at 200K."
+  },
+  {
+    "name": "conc-8",
+    "prompt_tokens": 2048,
+    "max_output_tokens": 256,
+    "concurrency": 8,
+    "requests": 8,
+    "thinking": false,
+    "notes": "8-way concurrency, short prompts: aggregate throughput and per-request latency."
+  },
+  {
+    "name": "conc-4-long",
+    "prompt_tokens": 65536,
+    "max_output_tokens": 128,
+    "concurrency": 4,
+    "requests": 4,
+    "thinking": false,
+    "notes": "4-way concurrency at 64K context: prefill/decode interleave, KV pressure."
+  }
+]

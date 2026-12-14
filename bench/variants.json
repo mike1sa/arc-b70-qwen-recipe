@@ -1,0 +1,498 @@
+{
+ "mtp0": {
+  "set": {
+   "--mtp-k": "0"
+  },
+  "notes": "Speculation off baseline: isolates MTP+draft cost/benefit."
+ },
+ "mtp2": {
+  "set": {
+   "--mtp-k": "2"
+  },
+  "notes": "Two draft tokens per step; acceptance already high (50-80%) at k=1."
+ },
+ "mtp3": {
+  "set": {
+   "--mtp-k": "3"
+  },
+  "notes": "Three drafts; verify cost scales with k, gain only if acceptance holds."
+ },
+ "mtp4": {
+  "set": {
+   "--mtp-k": "4"
+  },
+  "notes": "Four drafts; check long-context decode where acceptance fell."
+ },
+ "pf1024": {
+  "set": {
+   "--prefill-chunk": "1024"
+  },
+  "notes": "Smaller prefill chunks: finer decode interleave, more overhead."
+ },
+ "pf4096": {
+  "set": {
+   "--prefill-chunk": "4096"
+  },
+  "notes": "Mid chunk size; audit says 4096 needs VRAM reclaimed."
+ },
+ "pf8192": {
+  "set": {
+   "--prefill-chunk": "8192"
+  },
+  "notes": "Max allowed chunk: best raw prefill t/s, worst latency interleave."
+ },
+ "kv-manifold4b": {
+  "set": {
+   "--kv-quant": "manifold_4b"
+  },
+  "notes": "3.9x vs 5.1x compression: bigger physical KV, cheaper attention, less headroom."
+ },
+ "kv-manifold5b": {
+  "set": {
+   "--kv-quant": "manifold_5b"
+  },
+  "notes": "3.1x compression: fastest manifold decode path, least context capacity."
+ },
+ "kv-int8": {
+  "set": {
+   "--kv-quant": "int8"
+  },
+  "notes": "2.0x: least compression, fastest kernels, may not fit 262K in 30 GiB."
+ },
+ "kv-k8v4": {
+  "set": {
+   "--kv-quant": "k8v4",
+   "--max-concurrent": "1"
+  },
+  "add": [
+   "--no-vision"
+  ],
+  "notes": "2.6x asymmetric KV; requires single concurrency and no vision."
+ },
+ "ng-cache1024": {
+  "set": {
+   "--ngram-cache-mb": "1024"
+  },
+  "notes": "Grow NVMe PLE row cache 256 MiB -> 1 GiB (host RAM cost)."
+ },
+ "ng-cache2048": {
+  "set": {
+   "--ngram-cache-mb": "2048"
+  },
+  "notes": "2 GiB PLE row cache; squeezes prefix-cache budget on 16 GB host."
+ },
+ "ng-cache3072": {
+  "set": {
+   "--ngram-cache-mb": "3072"
+  },
+  "notes": "3 GiB PLE row cache; near the practical limit before swap on 16 GB."
+ },
+ "ng-mmap": {
+  "set": {
+   "--ngram-residency": "mmap"
+  },
+  "notes": "Force mmap-fast (page cache) residency instead of raw O_DIRECT NVMe."
+ },
+ "vision-ram": {
+  "set": {
+   "--vision-residency": "ram"
+  },
+  "notes": "Move 0.85 GiB vision weights to host RAM, freeing VRAM for KV/experts."
+ },
+ "conc4": {
+  "set": {
+   "--max-concurrent": "4"
+  },
+  "notes": "Fewer slots: more KV per slot, less scheduler pressure."
+ },
+ "conc16": {
+  "set": {
+   "--max-concurrent": "16"
+  },
+  "notes": "16 slots: burst throughput at p90 concurrency."
+ },
+ "slice8": {
+  "set": {
+   "--prefill-layer-slice": "8"
+  },
+  "notes": "Interleave decode every 8 layers during prefill: concurrency TBT."
+ },
+ "slice16": {
+  "set": {
+   "--prefill-layer-slice": "16"
+  },
+  "notes": "Coarser layer slicing; smaller overhead than 8."
+ },
+ "dsp2": {
+  "set": {
+   "--decode-steps-per-prefill": "2"
+  },
+  "notes": "Two decode steps per prefill chunk under concurrency."
+ },
+ "dsp4": {
+  "set": {
+   "--decode-steps-per-prefill": "4"
+  },
+  "notes": "Four decode steps per prefill chunk; favors active streams over new prefills."
+ },
+ "int8lm": {
+  "add": [
+   "--int8-lm-head"
+  ],
+  "notes": "INT8 LM head: less bandwidth per token at the output projection."
+ },
+ "bf16hc": {
+  "add": [
+   "--bf16-hc"
+  ],
+  "notes": "BF16 hyper-connection path; accuracy/perf tradeoff."
+ },
+ "bf16head": {
+  "add": [
+   "--bf16-head"
+  ],
+  "notes": "BF16 output head; bandwidth vs precision."
+ },
+ "maxseq131k": {
+  "set": {
+   "--max-seq": "131072"
+  },
+  "notes": "Half context: frees admission bookkeeping, test if KV pool shrinks."
+ },
+ "moe-auto": {
+  "set": {
+   "--moe-cache-slots": "auto",
+   "--moe-host-gb": "auto"
+  },
+  "notes": "Expert cache with host tier; likely RAM-starved on 16 GB today."
+ },
+ "no-budget": {
+  "unset": [
+   "--thinking-token-budget"
+  ],
+  "notes": "Remove the thinking-token cap: speculation is no longer suppressed until a budget closes (audit: ~49% of decode tokens run serial today)."
+ },
+ "budget4096": {
+  "set": {
+   "--thinking-token-budget": "4096"
+  },
+  "notes": "Longer thinking cap; isolates whether the block is budget-length dependent."
+ },
+ "no-think": {
+  "add": [
+   "--no-think"
+  ],
+  "notes": "Engine-wide thinking off: upper bound on speculative throughput, changes model behaviour."
+ },
+ "pf8192-warm": {
+  "set": {
+   "--prefill-chunk": "8192"
+  },
+  "warm": true,
+  "notes": "pf8192 measured with a shared warm prefix: the 99.85% cache-hit case."
+ },
+ "gdn-bf16": {
+  "env": {
+   "XE_GDN_SSTATE": "bf16"
+  },
+  "notes": "BF16 GDN recurrent state (upstream: +5.1% decode at 65K, frees 480 MiB at C=16)."
+ },
+ "gdn-bf16-pf8192": {
+  "set": {
+   "--prefill-chunk": "8192"
+  },
+  "env": {
+   "XE_GDN_SSTATE": "bf16"
+  },
+  "notes": "Combine the two measured-orthogonal wins."
+ },
+ "adaptive-k-u": {
+  "env": {
+   "XE_ADAPTIVE_K_U": "1"
+  },
+  "notes": "Price verify rows by expert locality instead of uniform cost."
+ },
+ "kv4b-pf8192": {
+  "set": {
+   "--kv-quant": "manifold_4b",
+   "--prefill-chunk": "8192"
+  },
+  "notes": "4b KV frees ~1.7 GiB to fund the 8K prefill chunk."
+ },
+ "vision-ram-pf8192": {
+  "set": {
+   "--vision-residency": "ram",
+   "--prefill-chunk": "8192"
+  },
+  "notes": "Vision weights to host RAM frees ~1 GiB VRAM for the 8K chunk."
+ },
+ "no-vision": {
+  "add": [
+   "--no-vision"
+  ],
+  "set": {
+   "--prefill-chunk": "8192"
+  },
+  "notes": "Absolute VRAM floor test (vision disabled)."
+ },
+ "base-warm": {
+  "warm": true,
+  "notes": "Incumbent flags with a warm shared prefix (repeat 2: first warms, second measures)."
+ },
+ "mtp2-warm": {
+  "set": {
+   "--mtp-k": "2"
+  },
+  "warm": true,
+  "notes": "K=2 at long context where acceptance is ~64%."
+ },
+ "mtp3-warm": {
+  "set": {
+   "--mtp-k": "3"
+  },
+  "warm": true,
+  "notes": "K=3: upstream's measured peak for the built-in head."
+ },
+ "gdn-bf16-warm": {
+  "env": {
+   "XE_GDN_SSTATE": "bf16"
+  },
+  "warm": true,
+  "notes": "BF16 GDN state, warm-prefix decode A/B."
+ },
+ "novision": {
+  "add": [
+   "--no-vision"
+  ],
+  "notes": "VRAM floor control for the DFlash test (no quality impact on text)."
+ },
+ "novision-pf8192": {
+  "add": [
+   "--no-vision"
+  ],
+  "set": {
+   "--prefill-chunk": "8192"
+  },
+  "notes": "Free ~1 GiB from vision, spend it on 8K prefill chunks."
+ },
+ "dflash": {
+  "set": {
+   "--mtp-k": "0"
+  },
+  "add": [
+   "--no-vision",
+   "--dflash",
+   "/home/game/models/qwen4-dflash2",
+   "--dflash-k",
+   "7"
+  ],
+  "warm": true,
+  "notes": "DFlash-2 block drafter (block_size 8, k=7) instead of MTP; vision disabled to fund the 0.79 GB drafter."
+ },
+ "dflash4": {
+  "set": {
+   "--mtp-k": "0"
+  },
+  "add": [
+   "--no-vision",
+   "--dflash",
+   "/home/game/models/qwen4-dflash2",
+   "--dflash-k",
+   "4"
+  ],
+  "warm": true,
+  "notes": "DFlash-2 at k=4: shallower blocks usually accept better."
+ },
+ "sampled-warm": {
+  "warm": true,
+  "notes": "Incumbent + model-card sampling: control for the DFlash comparison."
+ },
+ "pc512": {
+  "set": {
+   "--prefix-cache-mb": "512"
+  },
+  "warm": true,
+  "notes": "Shrink host prefix cache 2774->512 MiB: snapshot tier served only 67 of 5000 hits, so this may just be swap pressure."
+ },
+ "pc512-novision-pf8192": {
+  "set": {
+   "--prefix-cache-mb": "512",
+   "--prefill-chunk": "8192"
+  },
+  "add": [
+   "--no-vision"
+  ],
+  "warm": true,
+  "notes": "All measured wins combined: less host RAM, 8K cold prefill, vision VRAM freed."
+ },
+ "fastpaths": {
+  "env": {
+   "XE_ATTN_PF": "1",
+   "XE_PLE_FAST_GEMV": "1",
+   "XE_TOPK_FAST": "1",
+   "XE_GDN_FAST_M8": "1"
+  },
+  "warm": true,
+  "notes": "Force the documented fast-path env switches (may be default-on)."
+ },
+ "incumbent": {
+  "notes": "Incumbent flags, fresh engine: clean cold-code reference."
+ },
+ "pf8192-slice8": {
+  "set": {
+   "--prefill-chunk": "8192",
+   "--prefill-layer-slice": "8"
+  },
+  "notes": "8K prefill chunks with decode interleaved every 8 layers: keep the TTFT win, restore TBT."
+ },
+ "tier3": {
+  "set": {
+   "--prefill-chunk": "8192",
+   "--prefill-layer-slice": "8",
+   "--prefix-cache-nvme-dir": "/var/cache/xe-prefix",
+   "--prefix-cache-nvme-gb": "8"
+  },
+  "warm": true,
+  "notes": "Candidate config + Tier-3 NVMe prefix cache: cold snapshots persist across engine restarts."
+ },
+ "default-maxtok": {
+  "set": {
+   "--default-max-tokens": "4096"
+  },
+  "notes": "Cap implied output at 4096 tokens so clients that omit max_tokens cannot reserve the whole context for KV admission."
+ },
+ "conc6": {
+  "set": {
+   "--max-concurrent": "6"
+  },
+  "notes": "Six slots: middle ground for p90 12-13 in-flight bursts."
+ },
+ "conc2": {
+  "set": {
+   "--max-concurrent": "2"
+  },
+  "notes": "2 slots: minimize prefill/decode bandwidth contention."
+ },
+ "conc3": {
+  "set": {
+   "--max-concurrent": "3"
+  },
+  "notes": "3 slots: minimize prefill/decode bandwidth contention."
+ },
+ "conc1": {
+  "set": {
+   "--max-concurrent": "1"
+  },
+  "notes": "One slot: fully serialised, each request gets the whole card."
+ },
+ "k0": {
+  "set": {
+   "--mtp-k": "0"
+  },
+  "warm": true,
+  "notes": "mtp-k 0 at model-card sampling (T1.0/P0.95/K20)."
+ },
+ "k1": {
+  "set": {
+   "--mtp-k": "1"
+  },
+  "warm": true,
+  "notes": "mtp-k 1 at model-card sampling (T1.0/P0.95/K20)."
+ },
+ "k2": {
+  "set": {
+   "--mtp-k": "2"
+  },
+  "warm": true,
+  "notes": "mtp-k 2 at model-card sampling (T1.0/P0.95/K20)."
+ },
+ "k3": {
+  "set": {
+   "--mtp-k": "3"
+  },
+  "warm": true,
+  "notes": "mtp-k 3 at model-card sampling (T1.0/P0.95/K20)."
+ },
+ "k4": {
+  "set": {
+   "--mtp-k": "4"
+  },
+  "warm": true,
+  "notes": "mtp-k 4 at model-card sampling (T1.0/P0.95/K20)."
+ },
+ "rc2-k1": {
+  "set": {
+   "--mtp-k": "1"
+  },
+  "warm": true,
+  "notes": "v0.15.0-rc.2 binary (selected with --bin build/xe-serve), MTP K=1 native checkpoint head. A/B vs live v0.14.1 k1."
+ },
+ "rc2-k2": {
+  "set": {
+   "--mtp-k": "2"
+  },
+  "warm": true,
+  "notes": "v0.15.0-rc.2 binary (selected with --bin build/xe-serve), MTP K=2 native checkpoint head; upstream 1x B70 receipt 233.17 t/s."
+ },
+ "night-k1": {
+  "set": {
+   "--mtp-k": "1"
+  },
+  "notes": "Phase-1 decisive replay A/B, K=1 (production incumbent) on bench/replay-cases.json real pi traffic."
+ },
+ "night-k2": {
+  "set": {
+   "--mtp-k": "2"
+  },
+  "notes": "Phase-1 decisive replay A/B, K=2 on the real pi corpus."
+ },
+ "night-k3": {
+  "set": {
+   "--mtp-k": "3"
+  },
+  "notes": "Phase-1 decisive replay A/B, K=3 on the real pi corpus."
+ },
+ "night-kv2b": {
+  "set": {
+   "--kv-quant": "manifold_2b"
+  },
+  "notes": "Phase-3 experiment: 2-bit manifold KV. Only recommendable if bench/canary.py passes 128K+248K (5 needles each) AND long-context TTFT/decode improve."
+ },
+ "night-kv3b": {
+  "set": {
+   "--kv-quant": "manifold_3b"
+  },
+  "notes": "Phase-3 control for night-kv2b: incumbent KV quant, fresh engine, same canary/bench sequence."
+ },
+ "rc2-k3": {
+  "set": {
+   "--mtp-k": "3"
+  },
+  "notes": "rc2 binary K3 arm"
+ },
+ "rc2-k3-gdn": {
+  "set": {
+   "--mtp-k": "3"
+  },
+  "env": {
+   "XE_GDN_SSTATE": "bf16"
+  },
+  "notes": "GDN bf16 state at long ctx on rc2"
+ },
+ "rc2-k3-nobud": {
+  "set": {
+   "--mtp-k": "3"
+  },
+  "unset": [
+   "--thinking-token-budget"
+  ],
+  "notes": "budget unset: drafting during thinking"
+ },
+ "rc2-k3-dsp4": {
+  "set": {
+   "--mtp-k": "3",
+   "--decode-steps-per-prefill": "4"
+  },
+  "notes": "p99 lever at C6"
+ }
+}
