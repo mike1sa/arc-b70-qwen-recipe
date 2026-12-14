@@ -8,6 +8,8 @@
  "3",
  "--prefill-chunk",
  "4096",
+ "--decode-steps-per-prefill",
+ "4",
  "--max-seq",
  "262144",
  "--max-concurrent",

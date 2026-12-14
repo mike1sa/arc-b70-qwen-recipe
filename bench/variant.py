@@ -8,6 +8,8 @@ Variant spec (bench/variants.json):
     "add":   ["--int8-lm-head"],
     "unset": ["--ngram-table"],
     "env":   {"XE_..." : "..."},
+    "unset_env": ["XE_GDN_SSTATE"],          # drop an inherited env var
+    "bin":   "/path/to/xe-serve",            # pins --bin for this variant
     "notes": "why"
   }
 
@@ -15,6 +17,7 @@ Usage: variant.py <name> [--classes decode-short,ttft-32k] [--repeat 2] [--bust-
        variant.py <name> --replay night-replay-k3 [--replay-repeat 2] [--max-out 192]
                       (runs bench/replay.py against the variant instead of xe-bench.py)
        [--bin /path/to/xe-serve]
+       [--canary TAG [--canary-tokens 131072,253952]]
 
 --bin selects the binary to bench (default: the live xe-serve/build/xe-serve).
 The working directory is derived from the binary (two levels up = its source
@@ -32,7 +35,7 @@ import urllib.error
 import urllib.request
 
 ROOT = "/srv/xe"
-BIN = f"{ROOT}/xe-serve-rc2/build/xe-serve"
+BIN = f"{ROOT}/xe-serve-v150/build/xe-serve"
 BASE_ARGS = f"{ROOT}/bench/base-args.json"
 VARIANTS = f"{ROOT}/bench/variants.json"
 RESULT_LOG = f"{ROOT}/bench/results-xe.jsonl"
@@ -71,12 +74,22 @@ def compose(name):
             i += 2
             continue
         i += 1
+    # A set() key that base-args.json does not carry is a *new* engine flag, not
+    # a typo: append it. (This used to be a silent no-op -- e.g. the dsp4 and
+    # slice arms never reached the engine.)
+    for flag, val in pairs.items():
+        if flag.startswith("--") and flag not in args:
+            args.extend([flag, str(val)])
     for flag in spec.get("add", []):
+        if flag in args:
+            continue
         if flag in pairs:
             args.extend([flag, str(pairs[flag])])
         else:
             args.append(flag)
     env = dict(os.environ)
+    for key in spec.get("unset_env", []):
+        env.pop(key, None)
     env.update({k: str(v) for k, v in spec.get("env", {}).items()})
     return args, env, spec
 
@@ -153,17 +166,21 @@ def main():
     ap.add_argument("--concurrency", type=int, default=1)
     ap.add_argument("--max-out", type=int, default=192)
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--bin", default=BIN,
-                    help=f"xe-serve binary to bench (default: {BIN})")
+    ap.add_argument("--bin", default=None,
+                    help=f"xe-serve binary to bench (default: variant's \"bin\", else {BIN})")
+    ap.add_argument("--canary", default="",
+                    help="tag prefix: run bench/canary.py while the variant engine is up")
+    ap.add_argument("--canary-tokens", default="131072,253952")
     args = ap.parse_args()
 
-    bin_path = os.path.abspath(args.bin)
+    engine_args, env, spec = compose(args.name)
+    bin_path = os.path.abspath(args.bin or spec.get("bin") or BIN)
     if not os.access(bin_path, os.X_OK):
-        sys.exit(f"--bin is not an executable: {bin_path}")
+        if not args.dry_run:
+            sys.exit(f"--bin is not an executable: {bin_path}")
+        print(f"WARN: --bin is not an executable yet: {bin_path}", file=sys.stderr)
     # Kernel pack is resolved as $PWD/kernels first; keep the binary's own tree as cwd.
     bin_cwd = os.path.dirname(os.path.dirname(bin_path)) or f"{ROOT}/xe-serve"
-
-    engine_args, env, spec = compose(args.name)
     os.makedirs(VARIANT_LOG_DIR, exist_ok=True)
     print("VARIANT:", args.name)
     print("BIN:", bin_path)
@@ -178,6 +195,8 @@ def main():
             print("REPLAY:", args.replay, "cases:", args.replay_cases,
                   "repeat:", args.replay_repeat, "concurrency:", args.concurrency,
                   "max_out:", args.max_out, "buckets:", args.replay_buckets or "all")
+        if args.canary:
+            print("CANARY:", args.canary, "tokens:", args.canary_tokens)
         return
 
     log_path = f"{VARIANT_LOG_DIR}/{args.name}.log"
@@ -218,6 +237,20 @@ def main():
                     bench_cmd.append("--bust-cache")
             print("bench:", " ".join(bench_cmd), flush=True)
             rc = subprocess.call(bench_cmd)
+            if args.canary and rc == 0:
+                base_url = HEALTH.rsplit("/", 1)[0]
+                meta["canary"] = []
+                for tok in [t.strip() for t in args.canary_tokens.split(",") if t.strip()]:
+                    canary_tag = f"{args.canary}-{int(tok)//1024}k"
+                    canary_cmd = [sys.executable, f"{ROOT}/bench/canary.py",
+                                  "--tokens", tok, "--tag", canary_tag,
+                                  "--base", base_url, "--root", ROOT]
+                    print("canary:", " ".join(canary_cmd), flush=True)
+                    crc = subprocess.call(canary_cmd)
+                    meta["canary"].append({"tag": canary_tag, "rc": crc})
+                    if crc != 0:
+                        print(f"WARN: canary {canary_tag} failed rc={crc}", file=sys.stderr)
+                        rc = crc or 3
     finally:
         if 'proc' in locals() and proc.poll() is None:
             try:

@@ -51,8 +51,9 @@ while decode rises — tokens/step 1.87 → 3.18 (+70%) — so acceptance alone 
 for a deeper draft tree.
 
 Promoted on §3.1–3.3 (K verdict, rc2 delta, GDN), the 5/5 canaries and a clean 120 s live smoke.
-Rejected: budget-unset (−3.2%), dsp4 as default (long −1.7%, p99 +14%), kv2b (unrun, plumbing),
-1207 sidecar (no VRAM).
+Rejected: budget-unset (−3.2%), kv2b (unrun, plumbing), 1207 sidecar (no VRAM). The first
+"dsp4 rejected" verdict below is **void** — that receipt never applied the flag; see §12 for the
+real dsp4 measurement and its promotion.
 
 ## 1. Method
 
@@ -106,8 +107,8 @@ changing contention. C6S is used **directionally**, corroborated by batch aggreg
 | **rc2 K3+GDN** | **C6L** | 36 | **46.7** | 46.5 | 47.0 | 0.9% | 48.21 | 128 | 69.5% |
 | **rc2 K3+GDN** | **C6S** | 20 | **72.0** | 69.2 | 74.9 | 8.0% | 6.73 | 97 | 61.0% |
 | rc2 K3, budget unset | C1 | 64 | 143.2 | 141.0 | 145.3 | 3.0% | 10.20 | 16 | 68.9% |
-| rc2 K3 + dsp4 | C6L | 36 | 45.0 | 44.6 | 45.4 | 1.8% | 48.65 | 162 | 70.0% |
-| rc2 K3 + dsp4 | C6S | 20 | 74.1 | 73.6 | 74.6 | 1.4% | 6.80 | 107 | 64.9% |
+| rc2 K3 + dsp4 **(VOID, §12)** | C6L | 36 | 45.0 | 44.6 | 45.4 | 1.8% | 48.65 | 162 | 70.0% |
+| rc2 K3 + dsp4 **(VOID, §12)** | C6S | 20 | 74.1 | 73.6 | 74.6 | 1.4% | 6.80 | 107 | 64.9% |
 
 Note on `v14.1 K3 / C1`: no `variant.py` run exists for that cell; the row is tag
 `night-replay-k3`, the transient v0.14.1 `--mtp-k 3` engine from the first night session (same
@@ -122,7 +123,7 @@ Rep-paired deltas that matter (`Δ` per rep, not pooled):
 | rc2 K2 vs v14 K2 | −0.5% / +2.6% | +4.0% / +2.0% | −5.0% / −5.3% |
 | rc2 K1 vs v14 K1 | −0.1% / −0.9% | +1.9% / +1.6% | −1.6% / +5.9% |
 | +GDN vs rc2 K3 | +0.1% / +0.3% (C1L) · +3.4% / +0.1% (C1S) | +2.0% / +2.1% | +10.6% / −0.8% |
-| dsp4 vs rc2 K3 | — | −2.2% / −1.3% | +19.4% / −2.6% |
+| dsp4 vs rc2 K3 **(VOID, §12)** | — | −2.2% / −1.3% | +19.4% / −2.6% |
 | budget unset vs rc2 K3 | +0.7% / −2.0% | — | — |
 
 ## 3. Verdicts, with the evidence that survives the rep check
@@ -180,6 +181,10 @@ rc2 four-cell table above is the evidence that replaced it.
 `thinkingLevel low`, so the budget settles almost immediately. Keep 1024.
 
 ### 3.5 dsp4 (`--decode-steps-per-prefill 4`) — **rejected as default, valid conditional lever**
+
+> **VOID receipt — see §12.** A harness bug in `compose()` silently dropped the flag, so the
+> `night-dsp4-*` cells below are plain rc2-K3 runs. The real dsp4 A/B was rerun on rc.3 and the
+> verdict reversed; the numbers in this subsection must not be cited as dsp4 evidence.
 
 C6L −1.7% decode (45.0 vs 45.8) and **p99 162 vs 142 ms (+14%)** — worse on both axes where it
 was supposed to help. C6S +7.4% (74.1 vs 69.0) with p99 107 vs 115 ms, but rep-paired
@@ -257,8 +262,8 @@ Post-promotion state verified read-only: `is-active` → `active` for both units
 2. **kv `manifold_2b` behind the canary gate** — blocked only on `variant.py --canary` (§3.6).
    Must beat 142–148 t/s at ≥93K and hold 5/5 at 128K and 248K.
 3. **1207 MTP sidecar** — needs a download and a VRAM donor (§3.7). Not before (1).
-4. **dsp4 conditional** — short fleets only, own A/B, p99 re-measured (§3.5); +5.2% aggregate
-   short throughput, a small lever even there.
+4. **dsp4 — VOID receipt, now promoted (§12).** The old conditional/rejected entry rested on a
+   silent no-op flag; the real rc.3 A/B shows +75% long / +45% short per-stream at C6 and is live.
 5. **compute-runtime 26.44.40734.11** (ours: 26.35.39758) — 0–3% expected, matches both 1× B70
    receipts upstream. Driver swap needs a reboot: cheap, low risk, low payoff.
 6. **C16 re-test.** The old "16 slots = −33% per-stream" verdict came from v14.1, which has no
@@ -330,3 +335,111 @@ Artifacts: `bench/results-xe.jsonl` (tags `night-*`), `bench/replay-night-*.json
 `bench/canary-night-canary-cand-{128k,248k}.json`, `bench/replay-live-post-promote.json`,
 `logs/night/{p3..p8}-*.log`, `logs/night/{tuner,hardening}.md`,
 `scripts/night-decision-table.py`, `configs/b70-qwen4.service.{rc2-promoted,v14-rollback}`.
+
+## 12. Addendum 2026-12-14 evening: rc.3 + real dsp4
+
+### 12.1 Harness bug: last night's dsp4 arms were silent no-ops
+
+`bench/variant.py`'s `compose()` only replaced a `set` value when the flag already existed in
+`bench/base-args.json`; a `set` key naming a **new** engine flag was dropped without warning.
+Last night's base args did not carry `--decode-steps-per-prefill`, so the `night-dsp4-c6` and
+`night-dsp4-c6s` runs launched plain **rc2-K3**. Their rows (45.0 / 74.1 t/s) are ordinary
+rc2-K3 variance, not dsp4 receipts — §3.5, the §2 dsp4 rows and the §6.4 ranking are **VOID**.
+The same bug made pc512/ng-cache*/slice*/moe-auto/tier3 arms no-ops; those levers were already
+rejected or irrelevant, so no other published claim changes.
+
+Fixed in `compose()`: after substitution, every `--flag` in `set` that is still absent from the
+composed list is appended (flag + value). New runs log the exact argv, so a dry-run
+(`variant.py <name> --dry-run`) now shows the flag.
+
+### 12.2 rc.3 build facts (no stable v0.15.0 exists)
+
+Upstream has not published `v0.15.0`: only `v0.15.0-rc.1/2/3` tags and releases exist, and
+`main` is `47007b72b91c`. Built that commit as **`v0.15.0-rc.3`**:
+
+| item | value |
+|---|---|
+| commit | `47007b72b91c` (published 2026-12-14T10:14Z, prerelease) |
+| kernel pack | `v0.15.0-rc.3`, sha256 `376343817cc64f464aaf87c8ddb76200634bf5a8de93fb1bf34ebeded27b8797`, 87 files (29 stems × spv + 2 bins) |
+| binary | `/srv/xe/xe-serve-v150/build/xe-serve` (`0.15.0-rc.3`, commit and pack SHA in banner) |
+| static audit | `tests/audit_static.py` → ALL PASS (15 pass, 1 known warning, 0 fail) |
+
+Full build log and verification: `reports/night-build-v150.md`. The binary self-reports rc.3;
+relabelling it would require editing `src/version.hpp`/`install.sh` and would fail the audit's
+version-parity gate, so it was left honest.
+
+### 12.3 New decision table (rc.3, 2 reps, cache-asserted, 0 failures)
+
+Source: `python3 scripts/replay-summary.py <tag>` on `bench/results-xe.jsonl`; `dec` is weighted
+per-stream decode, `n` requests. rc2 controls are the same corpus from last night.
+
+| engine | cell | n | dec t/s | TTFT s | p99 ms | acc | W |
+|---|---|---|---|---|---|---|---|
+| v150 K1 | C1 | 64 | 130.1 | 10.22 | 12.6 | 86.9% | 195 |
+| v150 K2 | C1 | 64 | 148.0 | 10.07 | 14.7 | 78.1% | 200 |
+| **v150 K3** | **C1** | 64 | **152.4** | 10.15 | 16.2 | 70.5% | 200 |
+| v150 K4 | C1 | 64 | 147.2 | 10.05 | 19.8 | 68.4% | 199 |
+| v150 K3 fp32 (GDN off) | C1 | 64 | 149.9 | 10.12 | 16.2 | 71.5% | 199 |
+| **v150 K3** | **C6L** | 36 | **46.2** | 47.98 | 132.0 | 70.3% | 202 |
+| **v150 K3** | **C6S** | 20 | **69.9** | 6.67 | 94.9 | 57.5% | 196 |
+| **v150 K3 + dsp4** | **C1** | 64 | **153.8** | 10.07 | 16.0 | 70.7% | 201 |
+| **v150 K3 + dsp4** | **C6L** | 36 | **81.1** | 46.97 | 106.8 | 65.9% | 201 |
+| **v150 K3 + dsp4** | **C6S** | 20 | **101.4** | 6.48 | 67.8 | 61.1% | 188 |
+| rc2 K3+GDN (control) | C1 | 64 | 151.7¹ | 10.16 | 16 | 72.5% | — |
+| rc2 K3+GDN (control) | C6L | 36 | 46.7 | 48.21 | 127.6 | 69.5% | 203 |
+| rc2 K3+GDN (control) | C6S | 20 | 72.0 | 6.73 | 96.5 | 61.0% | 196 |
+| rc2 K3+GDN long subset | C1 | 44 | 149.9 | 13.39 | 16.2 | 77.8% | 203 |
+| rc2 K3+GDN short subset | C1 | 20 | 156.5 | 1.92 | 16.4 | 59.0% | 194 |
+| **live after promote** | C1 smoke | 16 | **156.4** | 3.84² | 16.4 | 59.7% | 181 |
+
+¹ combined headline from §2 (long 149.9 + short 156.5, traffic-weighted).
+² warm/prefix-cached smoke mix, not a cold-prefill cell; shown only to confirm the live unit.
+
+### 12.4 Verdicts
+
+- **K3 remains the peak on rc.3**: 130.1 → 148.0 → 152.4; **K4 inverts** (147.2, −3.4%) and
+  makes C1 p99 worse (19.8 vs 16.2 ms), so the tree is past its useful depth. rc.3 K3 C1 is
+  +3.0% over rc2 K3 (147.9). At C6 rc.3 is a wash: 46.2 vs 46.7 (−1.1%) long, 69.9 vs 72.0
+  (−2.9%, inside the known C6S bimodal spread) short.
+- **GDN bf16 repeats**: 152.4 vs 149.9 fp32 = **+1.7%**, same small positive as rc2's +1.7…+4.4%.
+- **dsp4 verdict REVERSED** (was "conditional/rejected-unevidenced", now **PROMOTED**):
+  - C1 153.8 vs 152.4 = **+0.9%** (neutral), p99 16.0 vs 16.2 ms.
+  - C6L 81.1 vs **46.2 same-engine control** = **+75%** (vs rc2 46.7 = +74%); p99
+    132.0 → 106.8 ms (−19%), TTFT 47.98 → 46.97 s.
+  - C6S 101.4 vs 69.9 = **+45%**; p99 94.9 → 67.8 ms (−29%), TTFT 6.67 → 6.48 s,
+    watts 196 → 188.
+  - Honest scope: these are **per-stream** completions. dsp4 interleaves decode into prefill,
+    so streams finish sooner while the cold batch wall is still prefill-bound: the six C6L
+    batch walls total 356.8 → 344.6 s (−3.4%), i.e. aggregate batch throughput ≈+1.9%
+    (out-tokens/wall), not +75%. Report the per-stream win; do not extrapolate fleet capacity.
+    C6S aggregate is bimodal (out-length dependent) and is not used to rank.
+- **Canary gate**: 5/5 needles at 128K and 5/5 at 248K on the dsp4 candidate
+  (`bench/canary-v150-cand-{128k,248k}.json`), zero near-misses.
+
+### 12.5 Promotion and rollback
+
+Promoted 2026-12-14 evening: rc.3 binary + `--mtp-k 3` + `XE_GDN_SSTATE=bf16` +
+`--decode-steps-per-prefill 4`, with unchanged `--prefill-chunk 4096`, `--kv-quant
+manifold_3b`, `--thinking-token-budget 1024`, `--max-seq 262144`, `--max-concurrent 8` and
+vision on. `/health` reports `0.15.0-rc.3`. Post-promote smoke tag `live-post-dsp4`: 16/16,
+156.4 t/s weighted, p99 16.4 ms, 181 W.
+
+Rollback is one file (the previous rc.2 promotion): `configs/b70-qwen4.service.rc2-promoted`;
+the rc.3 unit is `configs/b70-qwen4.service.v150`.
+
+```bash
+sudo install -m644 /srv/xe/configs/b70-qwen4.service.v150 \
+     /etc/systemd/system/b70-qwen4.service
+sudo systemctl daemon-reload && sudo systemctl restart b70-qwen4
+curl -s http://127.0.0.1:8090/health      # expect "version":"0.15.0-rc.3"
+```
+
+### 12.6 What changes in the old rankings
+
+- §3.5 / §6.4 dsp4: void → promoted (§12.4). The §2 rows labelled "rc2 K3 + dsp4" were rc2-K3
+  votes, not dsp4.
+- §3.1 K ordering: still K3 > K2 > K1, now with a measured K4 inversion on both throughput and
+  C1 p99.
+- §3.3 GDN: unchanged direction and magnitude; now reproduced on rc.3.
+- KV2b still deferred (canary hook now exists in `variant.py --canary`, but no 2b run yet);
+  1207 sidecar still deferred on VRAM.

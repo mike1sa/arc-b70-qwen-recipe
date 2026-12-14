@@ -1,0 +1,22 @@
+[Unit]
+Description=xe-serve Qwen4-35B-A3B (XeBit4.9, rc.3 MTP-3 GDN-bf16 dsp4) on :8090
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=game
+Group=game
+WorkingDirectory=/srv/xe/xe-serve-v150
+Environment=XE_GDN_SSTATE=bf16
+ExecStart=/srv/xe/xe-serve-v150/build/xe-serve serve \
+  --model /srv/models/qwen4-35b-a3b-xebit4.9 \
+  --ngram-table /srv/models/Qwen4-35B-A3B-PLE/ngram_lm4_row128.bin \
+  --mtp-k 3 --prefill-chunk 4096 --decode-steps-per-prefill 4 --max-seq 262144 --max-concurrent 8 --kv-quant manifold_3b --thinking-token-budget 1024 --port 8090
+Restart=always
+RestartSec=10
+StandardOutput=append:/srv/xe/logs/qwen4-serve.log
+StandardError=append:/srv/xe/logs/qwen4-serve.log
+
+[Install]
+WantedBy=multi-user.target

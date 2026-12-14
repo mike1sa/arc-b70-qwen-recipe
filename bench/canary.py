@@ -12,6 +12,10 @@ Any engine/KV-quant variant must pass this *before* it can be recommended.
 Usage:
   bench/canary.py --tokens 131072 --out bench/canary-baseline.json
   bench/canary.py --tokens 253952 --needles 5 --tag night-canary-baseline
+  bench/canary.py --tokens 131072 --base http://127.0.0.1:8091 --root /tmp/tree
+
+--base / --root only move where the canary talks and where it resolves the repo
+(variant.py passes both); question and needle logic are untouched.
 """
 import argparse
 import json
@@ -23,6 +27,19 @@ import time
 import urllib.request
 
 ROOT = "/srv/xe"
+
+
+def _early_arg(flag, default):
+    """Scan argv before the import below, so --root also moves the import path."""
+    for i, a in enumerate(sys.argv):
+        if a == flag and i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+        if a.startswith(flag + "="):
+            return a.split("=", 1)[1]
+    return default
+
+
+ROOT = os.path.abspath(_early_arg("--root", ROOT))
 sys.path.insert(0, f"{ROOT}/bench")
 from importlib.machinery import SourceFileLoader  # noqa: E402
 
@@ -131,13 +148,21 @@ def ask(text, question, max_tokens=64, tag=""):
 
 
 def main():
+    global BASE_URL
     ap = argparse.ArgumentParser()
     ap.add_argument("--tokens", type=int, default=131072)
     ap.add_argument("--needles", type=int, default=5)
     ap.add_argument("--seed", type=int, default=4242)
     ap.add_argument("--tag", default="canary")
     ap.add_argument("--out", default="")
+    ap.add_argument("--base", default=BASE_URL,
+                    help=f"engine base URL (default: {BASE_URL})")
+    ap.add_argument("--root", default=ROOT,
+                    help=f"repo root for imports/outputs (default: {ROOT})")
     args = ap.parse_args()
+
+    BASE_URL = args.base.rstrip("/")
+    root = os.path.abspath(args.root)
 
     rng = random.Random(args.seed)
     needles = make_needles(args.needles, rng)
@@ -177,7 +202,7 @@ def main():
         "verdict": "PASS" if npass == len(results) else "FAIL",
         "needles": results,
     }
-    out = args.out or f"{ROOT}/bench/canary-{args.tag}-{args.tokens//1024}k.json"
+    out = args.out or f"{root}/bench/canary-{args.tag}-{args.tokens//1024}k.json"
     with open(out, "w") as f:
         json.dump(doc, f, indent=1)
     print(f"VERDICT {doc['verdict']} ({npass}/{len(results)}) -> {out}")

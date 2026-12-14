@@ -494,5 +494,66 @@
    "--decode-steps-per-prefill": "4"
   },
   "notes": "p99 lever at C6"
+ },
+ "v150-k1": {
+  "set": {
+   "--mtp-k": "1"
+  },
+  "env": {
+   "XE_GDN_SSTATE": "bf16"
+  },
+  "bin": "/srv/xe/xe-serve-v150/build/xe-serve",
+  "notes": "v0.15.0-rc.3 A/B, MTP K=1, GDN bf16 (v0.15.0 receipt default). Pairs with night-k1/rc2-k1 C1 baselines."
+ },
+ "v150-k2": {
+  "set": {
+   "--mtp-k": "2"
+  },
+  "env": {
+   "XE_GDN_SSTATE": "bf16"
+  },
+  "bin": "/srv/xe/xe-serve-v150/build/xe-serve",
+  "notes": "v0.15.0-rc.3 A/B, MTP K=2, GDN bf16. Upstream 1x B70 receipt 233.17 t/s (K2 + 1207 sidecar omitted)."
+ },
+ "v150-k3": {
+  "set": {
+   "--mtp-k": "3"
+  },
+  "env": {
+   "XE_GDN_SSTATE": "bf16"
+  },
+  "bin": "/srv/xe/xe-serve-v150/build/xe-serve",
+  "notes": "v0.15.0-rc.3 arm: K=3 + GDN bf16, the promoted rc2 config. Compare to night-gdn-{c1,c6,c6s}."
+ },
+ "v150-k3-fp32": {
+  "set": {
+   "--mtp-k": "3"
+  },
+  "unset_env": [
+   "XE_GDN_SSTATE"
+  ],
+  "bin": "/srv/xe/xe-serve-v150/build/xe-serve",
+  "notes": "Ablation vs v150-k3: GDN state env unset (engine default dtype, fp32 path). One variable off K=3."
+ },
+ "v150-k3-dsp4": {
+  "set": {
+   "--mtp-k": "3",
+   "--decode-steps-per-prefill": "4"
+  },
+  "env": {
+   "XE_GDN_SSTATE": "bf16"
+  },
+  "bin": "/srv/xe/xe-serve-v150/build/xe-serve",
+  "notes": "Ablation vs v150-k3: --decode-steps-per-prefill 4. +75% long / +45% short per-stream at C6, neutral C1; promoted on rc.3."
+ },
+ "v150-k4": {
+  "set": {
+   "--mtp-k": "4"
+  },
+  "env": {
+   "XE_GDN_SSTATE": "bf16"
+  },
+  "bin": "/srv/xe/xe-serve-v150/build/xe-serve",
+  "notes": "Depth probe beyond K=3: upstream peak is MTP K=3 built-in; K=4 receipt needs the 1207 MTP sidecar we do not have, so expect checkpoint-head acceptance to fall. Cheap one-cell probe, not promotable on its own."
  }
 }
