@@ -31,7 +31,7 @@ import time
 import urllib.error
 import urllib.request
 
-ROOT = "/home/game/intel"
+ROOT = "/srv/xe"
 BIN = f"{ROOT}/xe-serve-rc2/build/xe-serve"
 BASE_ARGS = f"{ROOT}/bench/base-args.json"
 VARIANTS = f"{ROOT}/bench/variants.json"

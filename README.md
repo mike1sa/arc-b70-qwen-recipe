@@ -37,9 +37,9 @@ the worktree root or the pack is not found (`main.cpp:113-131`).
 ## 2. The recipe (flags that actually paid)
 
 ```ini
-ExecStart=/home/game/intel/xe-serve-rc2/build/xe-serve serve \
-  --model  /home/game/models/qwen4-35b-a3b-xebit4.9 \
-  --ngram-table /home/game/models/ngram_lm4_row128.bin \
+ExecStart=/srv/xe/xe-serve-rc2/build/xe-serve serve \
+  --model  /srv/models/qwen4-35b-a3b-xebit4.9 \
+  --ngram-table /srv/models/ngram_lm4_row128.bin \
   --mtp-k 3 \                # ← biggest single lever, see §3
   --prefill-chunk 4096 \     # ← 2048→4096: −4.2…−4.9% cold TTFT (Welch t≈−2.65)
   --max-seq 262144 \
@@ -148,6 +148,9 @@ Not included: the replay corpus itself (mined from private session logs — rege
 `scripts/pi-replay-sampler.py`), model weights, kernel packs.
 
 ## 8. Reproduce
+
+Paths below assume the engine checkout at `/srv/xe` and model weights at `/srv/models` —
+edit them to your layout. Scripts take `--root` where relevant.
 
 ```bash
 # 1. build rc.2 and keep the old binary for A/B

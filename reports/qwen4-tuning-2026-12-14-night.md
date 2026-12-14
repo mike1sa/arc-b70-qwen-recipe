@@ -1,7 +1,7 @@
 # Qwen4-35B night tuning, 2026-12-14 — real-traffic replay, v0.15.0-rc.2, promoted
 
 Engine now live: `xe-serve` **v0.15.0-rc.2** (commit `8a4b2b40ad22`, kernel pack
-`v0.15.0-rc.1` / sha256 `4bc82fc6…`) from worktree `/home/game/intel/xe-serve-rc2`,
+`v0.15.0-rc.1` / sha256 `4bc82fc6…`) from worktree `/srv/xe/xe-serve-rc2`,
 `--mtp-k 3`, `XE_GDN_SSTATE=bf16`, `--prefill-chunk 4096`, `--max-concurrent 8`,
 `--kv-quant manifold_3b`, `--thinking-token-budget 1024`.
 Model unchanged (`models-store/qwen4-35b-a3b-xebit4.9`), card unchanged (1× Arc Pro B70, 230 W).
@@ -225,7 +225,7 @@ answers. `manifold_3b` is unchanged by the promotion, so this is a regression ga
 Promoted (already applied, 2026-12-14T00:38Z):
 
 ```bash
-sudo install -m644 /home/game/intel/configs/b70-qwen4.service.rc2-promoted \
+sudo install -m644 /srv/xe/configs/b70-qwen4.service.rc2-promoted \
      /etc/systemd/system/b70-qwen4.service
 sudo systemctl daemon-reload && sudo systemctl restart b70-qwen4
 ```
@@ -236,7 +236,7 @@ Mirrors updated to match: `configs/engines.json` (binary → `xe-serve-rc2/build
 Rollback (one file, no state, no model change):
 
 ```bash
-sudo install -m644 /home/game/intel/configs/b70-qwen4.service.v14-rollback \
+sudo install -m644 /srv/xe/configs/b70-qwen4.service.v14-rollback \
      /etc/systemd/system/b70-qwen4.service
 sudo systemctl daemon-reload && sudo systemctl restart b70-qwen4
 curl -s http://127.0.0.1:8090/health   # expect "version":"0.14.1", vram ~24 GiB
@@ -314,7 +314,7 @@ conclusion (6× per-token cost at long context) is unaffected, only its magnitud
 ## 9. Reproduction
 
 ```bash
-cd /home/game/intel
+cd /srv/xe
 # decision table (this report's every number)
 python3 scripts/night-decision-table.py            # add --json for machine form
 # one arm end-to-end (parent session, needs sudo)

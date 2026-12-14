@@ -292,7 +292,7 @@ def main():
     ap.add_argument("--models-json", default=MODELS_JSON)
     ap.add_argument("--provider", default="b70-qwen4")
     ap.add_argument("--model", default="qwen4-35b-a3b-xebit4.9")
-    ap.add_argument("--out", default="/home/game/intel/bench/replay-cases.json")
+    ap.add_argument("--out", default="/srv/xe/bench/replay-cases.json")
     ap.add_argument("--since-days", type=int, default=120)
     ap.add_argument("--seed", type=int, default=20261213)
     ap.add_argument("--max-files", type=int, default=0, help="0 = all")
@@ -362,7 +362,7 @@ def main():
     # bucket weights from the measured pi workload mix
     weights = {b: 0.0 for b in BUCKET_QUOTA}
     try:
-        with open("/home/game/intel/bench/workload-profiles.json") as f:
+        with open("/srv/xe/bench/workload-profiles.json") as f:
             prof = json.load(f)
         for w in prof.get("workloads", []):
             weights[bucket_of(int(w.get("prompt_tokens") or 0))] += float(w.get("weight") or 0)

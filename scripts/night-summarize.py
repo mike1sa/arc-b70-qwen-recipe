@@ -2,7 +2,7 @@
 """Weighted per-tag summary of night-* replay records in bench/results-xe.jsonl."""
 import json, collections, sys
 rows = collections.defaultdict(list)
-for l in open('/home/game/intel/bench/results-xe.jsonl'):
+for l in open('/srv/xe/bench/results-xe.jsonl'):
     if not l.strip():
         continue
     rec = json.loads(l)

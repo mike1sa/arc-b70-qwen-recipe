@@ -282,7 +282,7 @@
   "add": [
    "--no-vision",
    "--dflash",
-   "/home/game/models/qwen4-dflash2",
+   "/srv/models/qwen4-dflash2",
    "--dflash-k",
    "7"
   ],
@@ -296,7 +296,7 @@
   "add": [
    "--no-vision",
    "--dflash",
-   "/home/game/models/qwen4-dflash2",
+   "/srv/models/qwen4-dflash2",
    "--dflash-k",
    "4"
   ],

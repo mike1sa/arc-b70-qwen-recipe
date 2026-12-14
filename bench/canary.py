@@ -22,7 +22,7 @@ import sys
 import time
 import urllib.request
 
-ROOT = "/home/game/intel"
+ROOT = "/srv/xe"
 sys.path.insert(0, f"{ROOT}/bench")
 from importlib.machinery import SourceFileLoader  # noqa: E402
 

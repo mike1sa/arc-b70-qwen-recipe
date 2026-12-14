@@ -17,7 +17,7 @@ import collections
 import json
 import sys
 
-PATH = "/home/game/intel/bench/results-xe.jsonl"
+PATH = "/srv/xe/bench/results-xe.jsonl"
 LONG = ("32-93k", "93-200k")
 SHORT = ("lt8k", "8-32k")
 

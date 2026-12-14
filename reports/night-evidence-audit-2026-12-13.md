@@ -1,6 +1,6 @@
 # Night evidence audit — Qwen4-35B tuning report vs raw results
 
-Date: 2026-12-13 (night pass) · Work dir: `/home/game/intel`
+Date: 2026-12-13 (night pass) · Work dir: `/srv/xe`
 Scope: read-only audit of `bench/results-xe.jsonl` (245 legacy records + overnight `night-*`, 1.5 MB) against
 `reports/qwen4-tuning-2026-12-13.md`. No bench run, no service/GPU/HTTP action.
 Repro: `scripts/xe-results-stats.py` (per tag×class table + flags) and

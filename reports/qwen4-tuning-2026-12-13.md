@@ -1,6 +1,6 @@
 # Qwen4-35B-A3B (XeBit 4.9) on one Arc Pro B70 — tuning audit, 2026-12-13
 
-Engine: native `xe-serve` v0.14.1 (`/home/game/intel/xe-serve`, HEAD `7673686`, upstream identical).
+Engine: native `xe-serve` v0.14.1 (`/srv/xe/xe-serve`, HEAD `7673686`, upstream identical).
 Model: `models-store/qwen4-35b-a3b-xebit4.9` (4.883 bpw, 18.74 GiB VRAM weights, 40 layers, MTP head).
 Card: Arc Pro B70 32 GB (`bmg_g31`), 230 W cap, 2800 MHz pinned, VRAM 62–68 °C under load, no throttle bits.
 Host: Ryzen 7 1700X, **16 GiB RAM** (+16 GiB arriving later this week), btrfs root, 38 GB free.
@@ -293,7 +293,7 @@ Order of experiments once RAM is installed (all cheap, harness ready):
 ## 8. Reproduction
 
 ```bash
-cd /home/game/intel
+cd /srv/xe
 # baseline (live engine, no restart)
 python3 bench/xe-bench.py --tag base --bust-cache \
   --classes-file bench/bench-classes-screen.json --classes pf-only-deep,screen-deep --repeat 2
@@ -314,7 +314,7 @@ and per-request timings). Variant stderr: `logs/variants/<name>.log`.
 - `b70-qwen4.service`: running, `--prefill-chunk 4096`, healthy; `b70-qwen4-proxy.service` up.
 - Power cap restored to 230 W; GPU freq pin untouched (GT0 2800 MHz).
 - `/var/cache/xe-prefix` created and empty (harmless; remove if unwanted).
-- DFlash-2 weights kept at `/home/game/models/qwen4-dflash2` (0.79 GB) for the record;
+- DFlash-2 weights kept at `/srv/models/qwen4-dflash2` (0.79 GB) for the record;
   delete if disk is tight — it is not used by any unit.
 
 ## 10. Corrections (2026-12-14 night audit)
