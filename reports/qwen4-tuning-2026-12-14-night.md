@@ -398,8 +398,8 @@ per-stream decode, `n` requests. rc2 controls are the same corpus from last nigh
 ### 12.4 Verdicts
 
 - **K3 remains the peak on rc.3**: 130.1 → 148.0 → 152.4; **K4 inverts** (147.2, −3.4%) and
-  makes C1 p99 worse (19.8 vs 16.2 ms), so the tree is past its useful depth. rc.3 K3 C1 is
-  +3.0% over rc2 K3 (147.9). At C6 rc.3 is a wash: 46.2 vs 46.7 (−1.1%) long, 69.9 vs 72.0
+  makes C1 p99 worse (19.8 vs 16.2 ms), so the tree is past its useful depth. rc.3 K3+GDN C1 is
+  +0.5% over rc2 K3+GDN (151.7) and +3.0% over rc2 K3 without GDN (147.9). At C6 rc.3 is a wash: 46.2 vs 46.7 (−1.1%) long, 69.9 vs 72.0
   (−2.9%, inside the known C6S bimodal spread) short.
 - **GDN bf16 repeats**: 152.4 vs 149.9 fp32 = **+1.7%**, same small positive as rc2's +1.7…+4.4%.
 - **dsp4 verdict REVERSED** (was "conditional/rejected-unevidenced", now **PROMOTED**):

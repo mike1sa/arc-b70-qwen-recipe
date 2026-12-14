@@ -85,8 +85,8 @@ Ordered by payoff:
    diffs, prose-with-format) acceptance stays 65–78%, so 3 verify rows pay for themselves.
    `+20%` single-stream, `+39%` at 6-way long context.
 2. **Engine `v0.15.0-rc.3`** — rc.2 added batched drafting at C>1 and faster long prefill;
-   rc.3 is the current `main` build (no stable tag exists) and is a wash at C6, +3.0% at C1 over
-   rc.2-K3. At *equal* K=1 the engine is a wash; the win needs the deeper draft path.
+   rc.3 is the current `main` build (no stable tag exists): a wash at C6, +0.5% at C1 over
+   rc.2-K3+GDN (and +3.0% versus rc.2-K3 without GDN). At *equal* K=1 the engine is a wash; the win needs the deeper draft path.
 3. **`--decode-steps-per-prefill 4` (dsp4)** — interleaves four decode steps into each prefill
    chunk. Neutral at C1 (+0.9%), +75% long / +45% short per-stream at C6 with lower p99 and
    watts; promoted after the harness bug that invalidated the first receipt was fixed (see the
