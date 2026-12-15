@@ -1,0 +1,55 @@
+[Unit]
+Description=xe-serve v0.15.0 (Qwen4-35B-A3B EXL3 4.17 + Glimpse v1, port 8000)
+Documentation=file:///srv/xe/xe-serve/README.md
+# intel-gpu-perf locks the Arc clocks before the model dies are mapped; without it
+# first-token latency drifts with the default DVFS governor.
+After=network-online.target intel-gpu-perf.service dev-dri-renderD128.device
+Wants=network-online.target intel-gpu-perf.service
+# Restart budget: a wedged GPU context is not fixed by respawning, so give up
+# after a handful of tries instead of thrashing the card every 5 s forever.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=game
+Group=game
+WorkingDirectory=/srv/xe/xe-serve
+Environment=XE_GDN_SSTATE=bf16
+Environment=XE_GDN_FUSED_M8=1
+# Generated from logs/serve-v0150.argv -- keep arg order; the CLI is positional-sensitive
+# for --ngram-table/--dflash and reordering silently changes residency behaviour.
+ExecStart=/srv/xe/xe-serve/build/xe-serve serve \
+    --model /srv/models/qwen4-exl3-4.17 \
+    --ngram-table /srv/models/PLE/ngram_int8_row128.bin \
+    --max-concurrent 4 \
+    --kv-quant int8 \
+    --max-seq 262144 \
+    --prefill-layer-slice 2 \
+    --host 127.0.0.1 \
+    --port 8000 \
+    --prefill-chunk 4096 \
+    --kernels /srv/xe/xe-serve/kernels \
+    --no-update-check \
+    --ngram-residency nvme \
+    --dflash /srv/addons/Glimpse-Qwen4-35B-A3B \
+    --dflash-k 7
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+# 180 s covers cold page-cache model load (30-60 s typical, 2-3x when the
+# 19 GiB EXL3 shards come off NVMe cold).
+TimeoutStartSec=180
+# PLE table flush + ngram residency teardown on shutdown.
+TimeoutStopSec=60
+KillMode=mixed
+# Level-Zero pins and pins the GEM surface; infinity avoids EAGAIN under load.
+LimitMEMLOCK=infinity
+LimitNOFILE=65536
+# No PrivateTmp / ProtectSystem: the server mmaps addons under /srv/addons and
+# opens /dev/dri/renderD128 via render group membership.
+StandardOutput=append:/srv/xe/logs/serve-v0150.log
+StandardError=inherit
+
+[Install]
+WantedBy=multi-user.target

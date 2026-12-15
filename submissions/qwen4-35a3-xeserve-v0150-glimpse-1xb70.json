@@ -1,0 +1,25 @@
+{
+  "hfId": "Qwen/Qwen4-35B-A3B",
+  "hardware": {
+    "hwClass": "DISCRETE_GPU",
+    "gpuName": "Intel Arc Pro B70",
+    "gpuCount": 1,
+    "vramGb": 32.0,
+    "os": "Linux"
+  },
+  "engineName": "xe-serve",
+  "engineVersion": "0.15.0 (commit 97d89f0dea4b, kernel-pack v0.15.0/sha256 3a5bae0f)",
+  "quantization": "EXL3-4.17bpw",
+  "backend": "xpu",
+  "tokSOut": 354.0,
+  "tokSPrefill": 8800.0,
+  "contextLength": 262144,
+  "batchSize": 1,
+  "notes": "C1 only (one client, no queued request). tokSOut 354.0 = client post-first SSE delta, code prompt, 256 out tokens, median n=7 (353.0/383.5/388.2/348.9/354.0/408.1/333.7), best 420.7; prose on the same server is 161.3 and math 205.5 - the model is domain-shaped, do not read 354 as a cross-domain average. Sampling T=1.0, top_p 0.95, top_k 20, KV int8, cache cold (prompts salted; prefix-cache hits avoided). tokSPrefill ~8800 = cold 8K prefill (measured cells 8777 at p8192 on this host and 10102 at p7968 on the 0.15.0 sweep); 128K prefill is 16.1 s / ~7.8k t/s. Stack: stock SergiioB/xe-serve v0.15.0 built from tag (no fork, no patches), kernel pack v0.15.0 sha256 3a5bae0f...819ee; model turboderp/Qwen4-35B-A3B-exl3 rev daa9b5fc, EXL3 4.17bpw (4.17bpw_h5_ng8), 18.90 GiB; PLE ngram_int8_row128.bin 19.37 GiB on a non-compressed btrfs extent via --ngram-residency nvme (O_DIRECT); Glimpse v1 drafter block_size 8, --dflash-k 7 (effective depth 7; K=9/11 measured as noise, adaptive_k already on). SPECULATIVE DECODING IS ON: Glimpse v1 drafter, acceptance ~68% median on code, inferred from throughput because /metrics spec counters read 0 on this path in 0.15.0. spec_parity UNMEASURED - no drafted-vs-serial greedy identity run, so this is a speed-only observation, not a lossless/correctness claim. No task battery, no KLD, no second model family: release gates R2/R3/R4/R8 not met. Engine pinned by source commit, not an image digest (native C++ engine, no container). 230 W configured cap, 2800 MHz pinned; measured decode draw was 15.8 W on the rc.4 build (not re-logged per cell here). Concurrency 4 aggregate is 248.4 t/s - not tokSOut. Data: reports/qwen4-v0150-glimpse-2026-12-15.md in the public recipe repo. Independent reproduction pending.",
+  "engineFlags": {
+    "commandSnippet": "/srv/xe/xe-serve/build/xe-serve serve --model /srv/models/qwen4-exl3-4.17 --ngram-table /srv/models/PLE/ngram_int8_row128.bin --max-concurrent 4 --kv-quant int8 --max-seq 262144 --prefill-layer-slice 2 --host 127.0.0.1 --port 8000 --prefill-chunk 4096 --kernels /srv/xe/xe-serve/kernels --no-update-check --ngram-residency nvme --dflash /srv/addons/Glimpse-Qwen4-35B-A3B --dflash-k 7",
+    "kvCacheDtype": "int8",
+    "flashAttn": true,
+    "numParallel": 1
+  }
+}

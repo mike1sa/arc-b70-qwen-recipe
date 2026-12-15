@@ -1,8 +1,8 @@
 # Arc Pro B70 · Qwen4-35B-A3B · xe-serve recipe book
 
-Reproducible, measured tuning recipe for running a 35B-A3B Qwen4 MoE (XeBit 4.9, ~4.9 bpw)
-at 262K context on a **single Intel Arc Pro B70 (32 GB, BMG-G31)** with the
-[`xe-serve`](https://github.com/) XPU engine. Every number here is from a measured A/B on
+Reproducible, measured tuning recipe for running a 35B-A3B Qwen4 MoE (EXL3 4.17 bpw since
+2026-12-15; earlier rounds used XeBit 4.9) at 262K context on a **single Intel Arc Pro B70
+(32 GB, BMG-G31)** with the [`xe-serve`](https://github.com/) XPU engine. Every number here is from a measured A/B on
 real agent traffic, not from a vendor slide.
 
 **Headline (per-stream decode, weighted by real frequency):**
@@ -19,7 +19,32 @@ real agent traffic, not from a vendor slide.
 Short-context live smoke on the production unit: 190.7 t/s (<8K), 185.5 (tool-JSON),
 158.4 (thinking-heavy), 140.3 (93–200K @ C1), p99 16 ms, 62–66 °C, zero throttling.
 
-## 2026-12-14 evening update — rc.3 + dsp4 promoted
+## 2026-12-15 update — xe-serve v0.15.0 + EXL3 4.17 + Glimpse v1
+
+Stable **v0.15.0** shipped (commit `97d89f0dea4b`, kernel pack `3a5bae0f…819ee`).
+Rebuilt at the tag, moved to the **EXL3 4.17** kit (`18.90 GiB`) and the **Glimpse v1**
+drafter (`--dflash-k 7`), PLE INT8 table on a non-compressed extent via
+`--ngram-residency nvme`. Single stream, client post-first SSE delta, 256 out tokens,
+T=1.0 / top_p 0.95 / top_k 20, KV `int8`, cold salted prompts:
+
+| domain | rc.4 + DFlash-2 | 0.15.0 stock | **0.15.0 + Glimpse v1** |
+|---|---|---|---|
+| prose | 166.3 | 161.8 | **161.3** |
+| code | — | 319.6 | **348.0** (n=5) · **354.0** (n=7), best 420.7 |
+| math | — | 225.4 | **205.5** |
+| C=4 aggregate | 237.3 | 243.8 | **248.4** |
+
+`t/s ≈ 5.02 × accept% − 18` (R² ≈ 0.97): 290 t/s is crossed at **acceptance < 61 %**, not by
+context depth (steps/s stay flat at 50–58 from 2 k to 128 k). Prose is domain-capped, so the
+prose column is not a hardware ceiling. Depth's real cost is prefill: 0.2 s TTFT at 2 k,
+3.3 s at 32 k, 16 s at 128 k.
+
+This **supersedes the rc.3 + MTP-3 + dsp4 / XeBit4.9 route** (still documented below with
+its original numbers, marked historical). Speed-only: `spec_parity` is unmeasured, release
+gates R2/R3/R4/R8 are not met. Full write-up, tables, rejected arms and gate status:
+[`reports/qwen4-v0150-glimpse-2026-12-15.md`](reports/qwen4-v0150-glimpse-2026-12-15.md).
+
+## 2026-12-14 evening update — rc.3 + dsp4 promoted (historical — superseded 2026-12-15)
 
 There is **no stable `v0.15.0` upstream**: only `v0.15.0-rc.1/2/3` exist and `main` is
 `47007b72b91c`. We built that commit as **`v0.15.0-rc.3`** (kernel pack
@@ -174,8 +199,11 @@ bench/     xe-bench.py (runner) · variant.py (flag/env matrix) · replay.py (re
            canary.py · variants.json · base-args.json · bench-classes*.json
 scripts/   pi-replay-sampler.py (mine your own corpus) · xe-results-stats.py
            night-decision-table.py (weighted, rep-paired table) · night-summarize.py
-configs/   b70-qwen4.service (rc.2 promotion) · b70-qwen4.service.v150 (rc.3 + dsp4, live)
-reports/   qwen4-tuning-2026-12-14-night.md   ← full write-up, decision tables, caveats
+configs/   xe-serve-qwen4.service.v0150 (0.15.0 + EXL3 4.17 + Glimpse v1, live)
+           b70-qwen4.service (rc.2) · b70-qwen4.service.v150 (rc.3 + dsp4, historical)
+submissions/ qwen4-35a3-xeserve-v0150-glimpse-1xb70.json (localmaxxing payload)
+reports/   qwen4-v0150-glimpse-2026-12-15.md   ← current: 0.15.0 + Glimpse v1
+           qwen4-tuning-2026-12-14-night.md   ← full write-up, decision tables, caveats
            night-build-v150.md                ← rc.3 build + pack/audit receipt
            qwen4-tuning-2026-12-13.md         ← first round + §10 corrections appendix
            night-evidence-audit-2026-12-13.md ← how 3 headline numbers were caught lying
