@@ -1,17 +1,17 @@
 # Arc Pro B70 · Qwen4-35B-A3B · xe-serve recipe book
 
 A measured, reproducible recipe for serving **Qwen4-35B-A3B** (a 35B-parameter MoE) at
-262K context on a **single Intel Arc Pro B70 32 GB** with the native
+**262,144-token context** on a **single Intel Arc Pro B70 32 GB** with the native
 [`xe-serve`](https://github.com/SergiioB/xe-serve) engine. Current production setup
 (2026-12-20): **xe-serve v0.17.1**, abliterated EXL3 4.0 bpw checkpoint with a pi coding-agent
-LoRA baked in, running ~**360–395 tokens/s** single-stream code decode and holding 231–342 t/s
+LoRA baked in, running **360–395 tokens/s** median (up to **437.9 tokens/s** best measured) single-stream code decode and holding 231–342 t/s
 all the way to 128K prompt depth.
 
 ## Headline features
 
-- **Fast single-card serving** — ~360–395 tok/s code decode on one Arc Pro B70 (230 W cap),
+- **Fast single-card serving** — 360–395 tok/s median, up to **437.9 tok/s** best measured, code decode on one Arc Pro B70 (230 W cap),
   no context decay from 2K to 128K tokens; 128K prefill ~9 s.
-- **262K context** — KV cache INT8, `--max-seq 262144`, prefix cache on.
+- **262,144-token context** — KV cache INT8, `--max-seq 262144`, prefix cache on.
 - **Glimpse speculative decoding** — `--dflash-k 7` (block size 8); the single biggest speed lever.
 - **PLE NVMe row cache** — `XE_NGRAM_CACHE_MB=4096` (up from 256 MiB default): **+7–10% aggregate
   decode**, the best free performance win found.
@@ -129,7 +129,7 @@ fixed harness reversed the verdict; the old numbers are void, not comparable.
 | item | value |
 |---|---|
 | GPU | Intel Arc Pro B70 32 GB, `bmg_g31`, 230 W cap, 2800 MHz pinned |
-| CPU / RAM | Ryzen 7 1700X, 16 GiB DDR4 (btrfs root) |
+| CPU / RAM | Ryzen 7 1700X, 32 GB DDR4 (31 GiB usable, btrfs root) |
 | Engine | `xe-serve` v0.15.0-rc.3 (`47007b72b91c`), kernel pack `v0.15.0-rc.3` (sha256 `376343817cc6…b8797`) |
 | Model | `qwen4-35b-a3b-xebit4.9` — 1,452 tensors, 4.883 bpw, PLE table 9.54 GiB streamed from NVMe |
 | Sampler | `--kv-quant manifold_3b`, `--max-seq 262144`, `--max-concurrent 8` |
