@@ -1,5 +1,14 @@
 # Arc Pro B70 · Qwen4-35B-A3B · xe-serve recipe book
 
+## Speed at a glance
+
+| Metric | Measured |
+| --- | --- |
+| Single-stream decode (median) | **360–395 tok/s** |
+| Single-stream decode (best) | **437.9 tok/s** |
+| At 128K prompt depth | **231–342 tok/s** |
+| 128K prefill | **~9 s** |
+
 A measured, reproducible recipe for serving **Qwen4-35B-A3B** (a 35B-parameter MoE) at
 **262,144-token context** on a **single Intel Arc Pro B70 32 GB** with the native
 [`xe-serve`](https://github.com/SergiioB/xe-serve) engine. Current production setup
