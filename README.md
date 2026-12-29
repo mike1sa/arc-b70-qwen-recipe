@@ -71,7 +71,7 @@ XE_NGRAM_CACHE_MB=4096`.
 
 ## 2026-12-15 update — xe-serve v0.15.0 + EXL3 4.17 + Glimpse v1
 
-Stable **v0.15.0** shipped (commit `97d89f0dea4b`, kernel pack `3a5bae0f…819ee`).
+Stable **v0.15.0** shipped (commit `97d89f0dea4b`, kernel pack `3a5bae0fa52f925b40afb34d8e6af26b38f257ddabcde42064ac0357b42819ee`).
 Rebuilt at the tag, moved to the **EXL3 4.17** kit (`18.90 GiB`) and the **Glimpse v1**
 drafter (`--dflash-k 7`), PLE INT8 table on a non-compressed extent via
 `--ngram-residency nvme`. Single stream, client post-first SSE delta, 256 out tokens,
@@ -98,7 +98,7 @@ gates R2/R3/R4/R8 are not met. Full write-up, tables, rejected arms and gate sta
 
 There is **no stable `v0.15.0` upstream**: only `v0.15.0-rc.1/2/3` exist and `main` is
 `47007b72b91c`. We built that commit as **`v0.15.0-rc.3`** (kernel pack
-`v0.15.0-rc.3`, sha256 `376343817cc6…b8797`, 87 files, static audit all-pass) and promoted it
+`v0.15.0-rc.3`, sha256 `376343817cc64f464aaf87c8ddb76200634bf5a8de93fb1bf34ebeded27b8797`, 87 files, static audit all-pass) and promoted it
 with `--mtp-k 3`, `XE_GDN_SSTATE=bf16` and `--decode-steps-per-prefill 4`.
 
 | regime (per stream) | rc.2 K3+GDN | rc.3 K3+GDN | rc.3 + dsp4 | dsp4 vs rc.3 |
@@ -130,7 +130,7 @@ fixed harness reversed the verdict; the old numbers are void, not comparable.
 |---|---|
 | GPU | Intel Arc Pro B70 32 GB, `bmg_g31`, 230 W cap, 2800 MHz pinned |
 | CPU / RAM | Ryzen 7 1700X, 32 GB DDR4 (31 GiB usable, btrfs root) |
-| Engine | `xe-serve` v0.15.0-rc.3 (`47007b72b91c`), kernel pack `v0.15.0-rc.3` (sha256 `376343817cc6…b8797`) |
+| Engine | `xe-serve` v0.15.0-rc.3 (`47007b72b91c`), kernel pack `v0.15.0-rc.3` (sha256 `376343817cc64f464aaf87c8ddb76200634bf5a8de93fb1bf34ebeded27b8797`) |
 | Model | `qwen4-35b-a3b-xebit4.9` — 1,452 tensors, 4.883 bpw, PLE table 9.54 GiB streamed from NVMe |
 | Sampler | `--kv-quant manifold_3b`, `--max-seq 262144`, `--max-concurrent 8` |
 
@@ -271,7 +271,7 @@ edit them to your layout. Scripts take `--root` where relevant.
 ```bash
 # 1. build rc.3 (no stable v0.15.0 tag exists); keep rc.2 for A/B
 git clone <xe-serve> xe-serve-v150 && cd xe-serve-v150 && git checkout v0.15.0-rc.3
-# fetch/xor the v0.15.0-rc.3 kernel pack into kernels/ (sha256 376343817cc6…b8797, 87 files)
+# fetch/xor the v0.15.0-rc.3 kernel pack into kernels/ (sha256 376343817cc64f464aaf87c8ddb76200634bf5a8de93fb1bf34ebeded27b8797, 87 files)
 cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j16
 python3 tests/audit_static.py
 
